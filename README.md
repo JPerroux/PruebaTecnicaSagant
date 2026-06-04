@@ -42,7 +42,36 @@ curl -X POST http://localhost:8080/api/notifications \
 
 El worker con scheduler procesa notificaciones pendientes cada `30000` ms por defecto. Se puede ajustar con la variable `NOTIFICATIONS_WORKER_DELAY_MS`.
 
-Actualmente el canal implementado para despacho es `LOG`. Al procesarse, la notificacion se emite como una linea JSON estructurada en logs y luego se marca como `PROCESSED`.
+Actualmente los canales implementados para despacho son `LOG` y `EMAIL`.
+
+Para `LOG`, la notificacion se emite como una linea JSON estructurada en logs y luego se marca como `PROCESSED`.
+
+Para `EMAIL`, la notificacion se envia usando la configuracion SMTP de Spring Mail. El remitente por defecto es `no-reply@javier.local` y se puede ajustar con `NOTIFICATIONS_EMAIL_FROM`.
+
+Si no se configura SMTP, el dispatcher `EMAIL` no se registra y la aplicacion arranca normalmente. Las notificaciones `EMAIL` pendientes fallaran como canal no soportado, quedaran `PENDING`, aumentaran prioridad y generaran un registro en `notification_dispatch_errors`.
+
+Variables SMTP habituales:
+
+- `NOTIFICATIONS_EMAIL_FROM`
+- `SPRING_MAIL_HOST`
+- `SPRING_MAIL_PORT`
+- `SPRING_MAIL_USERNAME`
+- `SPRING_MAIL_PASSWORD`
+- `SPRING_MAIL_SMTP_AUTH`
+- `SPRING_MAIL_SMTP_STARTTLS_ENABLE`
+
+Ejemplo con Docker Compose:
+
+```bash
+SPRING_MAIL_HOST=smtp.example.com \
+SPRING_MAIL_PORT=587 \
+SPRING_MAIL_USERNAME=user@example.com \
+SPRING_MAIL_PASSWORD=secret \
+NOTIFICATIONS_EMAIL_FROM=user@example.com \
+docker compose up --build
+```
+
+Tambien se pueden definir esas variables en un archivo `.env` junto a `docker-compose.yml`.
 
 Las notificaciones pendientes se procesan por prioridad: `HIGH`, luego `MEDIUM`, luego `LOW`. Dentro de una misma prioridad se procesan por fecha de creacion ascendente.
 

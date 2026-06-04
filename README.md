@@ -37,14 +37,35 @@ Crear una notificacion:
 ```bash
 curl -X POST http://localhost:8080/api/notifications \
   -H "Content-Type: application/json" \
-  -d '{"recipient":"user@example.com","subject":"Demo","body":"Mensaje de prueba","channel":"EMAIL","priority":"HIGH"}'
+  -d '{"recipient":"user@example.com","subject":"Demo","body":"Mensaje de prueba","channel":"LOG","priority":"HIGH"}'
 ```
 
 El worker con scheduler procesa notificaciones pendientes cada `30000` ms por defecto. Se puede ajustar con la variable `NOTIFICATIONS_WORKER_DELAY_MS`.
 
+Actualmente el canal implementado para despacho es `LOG`. Al procesarse, la notificacion se emite como una linea JSON estructurada en logs y luego se marca como `PROCESSED`.
+
+Las notificaciones pendientes se procesan por prioridad: `HIGH`, luego `MEDIUM`, luego `LOW`. Dentro de una misma prioridad se procesan por fecha de creacion ascendente.
+
+Si falla el despacho de una notificacion:
+
+- Se registra el error en logs.
+- La notificacion permanece en estado `PENDING`.
+- La prioridad aumenta de `LOW` a `MEDIUM`, o de `MEDIUM` a `HIGH`. Si ya es `HIGH`, se mantiene.
+- Se guarda un registro en la tabla `notification_dispatch_errors`.
+- El worker continua procesando las siguientes notificaciones pendientes.
+
+La tabla `notification_dispatch_errors` guarda:
+
+- `notification_id`: id de la notificacion que fallo.
+- `channel`: canal usado para el despacho.
+- `priority`: prioridad resultante luego del fallo.
+- `error_type`: clase de la excepcion.
+- `error_message`: mensaje del error.
+- `failed_at`: fecha y hora del fallo.
+
 ## Base de datos
 
-Liquibase crea la tabla `notifications` al iniciar la aplicacion. La configuracion local por defecto apunta a:
+Liquibase crea las tablas `notifications` y `notification_dispatch_errors` al iniciar la aplicacion. La configuracion local por defecto apunta a:
 
 - URL: `jdbc:postgresql://localhost:5432/sagant_notifications`
 - Usuario: `sagant`

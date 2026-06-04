@@ -51,4 +51,12 @@ public class Notification {
         processedAt = LocalDateTime.now();
         return this;
     }
+
+    public void increasePriorityAfterFailure() {
+        if (priority == Priority.LOW) {
+            priority = Priority.MEDIUM;
+        } else if (priority == Priority.MEDIUM) {
+            priority = Priority.HIGH;
+        }
+    }
 }

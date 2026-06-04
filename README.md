@@ -32,13 +32,31 @@ Swagger UI queda disponible en `http://localhost:8080/swagger-ui.html`.
 
 ## Endpoints
 
+Obtener token JWT:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}'
+```
+
 Crear una notificacion:
 
 ```bash
 curl -X POST http://localhost:8080/api/notifications \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <accessToken>" \
   -d '{"recipient":"user@example.com","subject":"Demo","body":"Mensaje de prueba","channel":"LOG","priority":"HIGH"}'
 ```
+
+El endpoint `POST /api/notifications` requiere JWT. El endpoint `POST /api/auth/token`, Swagger UI y `GET /actuator/health` son publicos.
+
+Variables de autenticacion:
+
+- `JWT_SECRET`: secreto HMAC para firmar y validar JWT. Debe tener al menos 32 bytes.
+- `JWT_EXPIRES_IN_MINUTES`: expiracion del token en minutos. Por defecto `60`.
+- `AUTH_USERNAME`: usuario para emitir tokens. Por defecto `admin`.
+- `AUTH_PASSWORD`: password para emitir tokens. Por defecto `admin`.
 
 El worker con scheduler procesa notificaciones pendientes cada `30000` ms por defecto. Se puede ajustar con la variable `NOTIFICATIONS_WORKER_DELAY_MS`.
 

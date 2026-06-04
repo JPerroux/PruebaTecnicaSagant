@@ -5,10 +5,12 @@ import com.sagant.pruebatecnica.application.port.in.CreateNotificationUseCase;
 import com.sagant.pruebatecnica.common.enums.Channel;
 import com.sagant.pruebatecnica.common.enums.NotificationStatus;
 import com.sagant.pruebatecnica.common.enums.Priority;
+import com.sagant.pruebatecnica.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -18,11 +20,13 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(NotificationController.class)
+@Import(SecurityConfig.class)
 class NotificationControllerTest {
 
     @Autowired
@@ -58,6 +62,7 @@ class NotificationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/notifications")
+                        .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -71,6 +76,7 @@ class NotificationControllerTest {
     @Test
     void createReturnsBadRequestWhenPayloadIsInvalid() throws Exception {
         mockMvc.perform(post("/api/notifications")
+                        .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -79,4 +85,19 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$.details", hasSize(5)));
     }
 
+    @Test
+    void createReturnsUnauthorizedWithoutJwt() throws Exception {
+        CreateNotificationRequestDto request = CreateNotificationRequestDto.builder()
+                .recipient("user@example.com")
+                .subject("Demo")
+                .body("Mensaje de prueba")
+                .channel(Channel.EMAIL)
+                .priority(Priority.HIGH)
+                .build();
+
+        mockMvc.perform(post("/api/notifications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+    }
 }

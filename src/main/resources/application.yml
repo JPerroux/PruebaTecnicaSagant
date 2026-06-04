@@ -30,6 +30,13 @@ server:
   port: ${SERVER_PORT:8080}
 
 app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:change-me-change-me-change-me-32-bytes}
+      expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:60}
+    auth:
+      username: ${AUTH_USERNAME:admin}
+      password: ${AUTH_PASSWORD:admin}
   notifications:
     worker-delay-ms: ${NOTIFICATIONS_WORKER_DELAY_MS:30000}
     email:

@@ -26,7 +26,7 @@ public class NotificationPersistenceAdapter implements NotificationRepositoryPor
 
     @Override
     public List<Notification> findPending() {
-        return notificationJpaRepository.findByStatusOrderByCreatedAtAsc(NotificationStatus.PENDING).stream()
+        return notificationJpaRepository.findPendingOrderedByPriority(NotificationStatus.PENDING).stream()
                 .map(notificationMapper::toDomain)
                 .toList();
     }

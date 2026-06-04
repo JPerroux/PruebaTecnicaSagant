@@ -42,15 +42,15 @@ class NotificationPersistenceAdapterTest {
     }
 
     @Test
-    void findPendingUsesPendingStatusQuery() {
+    void findPendingUsesPriorityOrderedPendingStatusQuery() {
         NotificationEntity entity = entity();
-        when(notificationJpaRepository.findByStatusOrderByCreatedAtAsc(NotificationStatus.PENDING))
+        when(notificationJpaRepository.findPendingOrderedByPriority(NotificationStatus.PENDING))
                 .thenReturn(List.of(entity));
 
         List<Notification> notifications = notificationPersistenceAdapter.findPending();
 
         assertThat(notifications).hasSize(1);
-        verify(notificationJpaRepository).findByStatusOrderByCreatedAtAsc(NotificationStatus.PENDING);
+        verify(notificationJpaRepository).findPendingOrderedByPriority(NotificationStatus.PENDING);
     }
 
     private static Notification notification() {

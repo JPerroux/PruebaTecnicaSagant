@@ -49,6 +49,38 @@ class NotificationTest {
     }
 
     @Test
+    void increasePriorityAfterFailureEscalatesLowToMediumAndMediumToHigh() {
+        Notification notification = Notification.create(
+                "user@example.com",
+                "Demo",
+                "Mensaje de prueba",
+                Channel.EMAIL,
+                Priority.LOW
+        );
+
+        notification.increasePriorityAfterFailure();
+        assertThat(notification.getPriority()).isEqualTo(Priority.MEDIUM);
+
+        notification.increasePriorityAfterFailure();
+        assertThat(notification.getPriority()).isEqualTo(Priority.HIGH);
+    }
+
+    @Test
+    void increasePriorityAfterFailureKeepsHighPriority() {
+        Notification notification = Notification.create(
+                "user@example.com",
+                "Demo",
+                "Mensaje de prueba",
+                Channel.EMAIL,
+                Priority.HIGH
+        );
+
+        notification.increasePriorityAfterFailure();
+
+        assertThat(notification.getPriority()).isEqualTo(Priority.HIGH);
+    }
+
+    @Test
     void createRejectsMissingRequiredFields() {
         assertThatNullPointerException()
                 .isThrownBy(() -> Notification.create(null, "Demo", "Body", Channel.EMAIL, Priority.HIGH))
